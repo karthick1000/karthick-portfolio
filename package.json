@@ -6,11 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "npx serve out",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "tsc --noEmit && vitest run --coverage && next build && playwright test",
+    "check": "npm run lint && vitest run --coverage && next build && playwright test",
     "prebuild": "node scripts/fetch-commits.mjs"
   },
   "dependencies": {

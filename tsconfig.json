@@ -38,6 +38,9 @@
   "exclude": [
     "node_modules",
     ".claude",
-    "out"
+    "out",
+    "tests",
+    "vitest.config.mts",
+    "playwright.config.ts"
   ]
 }
