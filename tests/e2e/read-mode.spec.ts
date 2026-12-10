@@ -122,3 +122,16 @@ test("the layer-stack easter egg's link can be hovered and clicked, and goes to 
   await link.click();
   await expect(page).toHaveURL(/\/dive\/$/);
 });
+
+test("jumping to a section lands its heading just under the header, not below a gap", async ({ page }) => {
+  await page.goto("/");
+  await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
+  for (const id of ["work", "projects", "log", "how", "recognition", "about", "contact"]) {
+    await page.evaluate((id) => { location.hash = ""; location.hash = id; }, id);
+    await expect(async () => {
+      const top = await page.evaluate((id) => document.getElementById(id)!.firstElementChild!.getBoundingClientRect().top, id);
+      expect(top, `#${id}`).toBeGreaterThanOrEqual(60);
+      expect(top, `#${id}`).toBeLessThan(140);
+    }).toPass({ timeout: 4000 });
+  }
+});
