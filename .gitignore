@@ -1,0 +1,32 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+.DS_Store
+Thumbs.db
+# Blender working files and autosaves
+*.blend1
+blender/renders/
+
+# local editor and tooling files
+.claude/
+
+# test output
+coverage/
+test-results/
+playwright-report/
+
+# fetched at build time
+lib/generated/
+
+# stray screenshots from QA scripts (real images live in public/ or design/)
+/*.png
+/*.jpg
+!.env.example
+AGENTS.md
+CLAUDE.md
+MEMORY.md
+memory.md
+design/previews/
