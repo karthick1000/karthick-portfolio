@@ -110,7 +110,8 @@ test("on a slow machine the boot log runs, ends on ready, and hands over to the 
   test.skip(info.project.name === "reduced-motion", "reduced motion has no lid intro or loader");
   // record every phase the log passes through, so a fast or slow run is judged on what actually happened
   await page.addInitScript(() => {
-    const seen = ((window as unknown as { __boot: string[] }).__boot = []);
+    const seen: string[] = [];
+    (window as unknown as { __boot: string[] }).__boot = seen;
     new MutationObserver(() => {
       const b = document.querySelector<HTMLElement>(".boot");
       const ph = b ? `${b.dataset.phase}${b.querySelector(".boot-ready") ? "+ready" : ""}` : "none";
