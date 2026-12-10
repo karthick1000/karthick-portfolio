@@ -67,7 +67,7 @@ export default function ReadMode() {
           </section>
 
           {/* Work */}
-          <section id="work" className="section" style={{ paddingTop: "clamp(48px, 6vw, 80px)", paddingBottom: 0 }} aria-labelledby="work-title">
+          <section id="work" className="section" style={{ ["--pt" as string]: "clamp(48px, 6vw, 80px)", paddingBottom: 0 }} aria-labelledby="work-title">
             <WorkRail
               group="work"
               eyebrow="Work"
