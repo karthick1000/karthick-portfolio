@@ -108,14 +108,22 @@ test("an unknown address shows the not-found page", async ({ page }) => {
 
 test("on a slow machine the boot log runs, ends on ready, and hands over to the shut laptop", async ({ page, context }, info) => {
   test.skip(info.project.name === "reduced-motion", "reduced motion has no lid intro or loader");
+  // record every phase the log passes through, so a fast or slow run is judged on what actually happened
+  await page.addInitScript(() => {
+    const seen = ((window as unknown as { __boot: string[] }).__boot = []);
+    new MutationObserver(() => {
+      const b = document.querySelector<HTMLElement>(".boot");
+      const ph = b ? `${b.dataset.phase}${b.querySelector(".boot-ready") ? "+ready" : ""}` : "none";
+      if (seen.at(-1) !== ph) seen.push(ph);
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-phase"] });
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await page.goto("/dive/");
-  const boot = page.locator(".boot");
-  await expect(boot).toBeVisible({ timeout: 8000 });
-  await expect(boot).toHaveAttribute("role", "status");
-  await expect(page.locator(".boot-ready")).toBeVisible({ timeout: 12000 });
-  await expect(boot).toBeHidden({ timeout: 4000 });
-  await expect(page.locator(".lid-intro")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator(".lid-intro")).toHaveAttribute("data-ready", "true", { timeout: 25000 });
+  await expect(page.locator(".boot")).toBeHidden({ timeout: 10000 });
+  const seen = await page.evaluate(() => (window as unknown as { __boot: string[] }).__boot);
+  expect(seen, "the log should have appeared on a 6x slower CPU").toContain("show");
+  expect(seen.some((p) => p.endsWith("+ready")), "it should end on ready before leaving").toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

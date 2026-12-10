@@ -537,6 +537,30 @@ export function createChipScene(canvas: HTMLCanvasElement, tier: Tier) {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
+  // On a tall phone screen the shut laptop (seen corner-on) is wider than the screen and sits off to one side.
+  // While it's shut, pull the camera back until its outline fits with a margin and return the sideways
+  // shift (px) that centres it. w blends this in only while shut, so opening the lid stays continuous.
+  const fitBox = new THREE.Box3(), fitP = new THREE.Vector3(), fitView = new THREE.Vector3();
+  function fitShutLaptop(w: number) {
+    if (w <= 0 || vw / vh >= 1) return 0;
+    camera.updateMatrixWorld();
+    fitBox.setFromObject(laptop);
+    const ty = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tx = ty * camera.aspect;
+    let lo = Infinity, hi = -Infinity;
+    for (let c = 0; c < 8; c++) {
+      fitP.set(c & 1 ? fitBox.max.x : fitBox.min.x, c & 2 ? fitBox.max.y : fitBox.min.y, c & 4 ? fitBox.max.z : fitBox.min.z);
+      fitP.applyMatrix4(camera.matrixWorldInverse);
+      const x = fitP.x / -fitP.z / tx;
+      lo = Math.min(lo, x); hi = Math.max(hi, x);
+    }
+    const k = 1 + (Math.max(1, (hi - lo) / 1.72) - 1) * w; // 1.72 of the 2.0 NDC width: ~7% margin each side
+    if (k > 1) {
+      fitView.copy(camera.position).sub(tgt).multiplyScalar(k);
+      camera.position.copy(tgt).add(fitView);
+    }
+    return ((lo + hi) / 2 / k) * (vw / 2) * w;
+  }
+
   function placeCamera() {
     stepWake();
     stepFlip();
@@ -578,6 +602,7 @@ export function createChipScene(canvas: HTMLCanvasElement, tier: Tier) {
     camera.far = Math.max(60, len * 40);
     camera.updateProjectionMatrix();
     camera.lookAt(tgt);
+    const shutX = fitShutLaptop(1 - slide);
 
     // Lift the keyboard deck away between the screen and the processor.
     const lift = smooth(0.21, 0.29, progress);
@@ -602,7 +627,7 @@ export function createChipScene(canvas: HTMLCanvasElement, tier: Tier) {
 
     // frame: on wide screens the laptop sits right of the intro, then the dive centres between HUD and panel
     if (vw / vh < 1) {
-      camera.setViewOffset(vw, vh, 0, vh * (0.22 * (1 - ease(focus)) * slide + 0.1 * (1 - slide)), vw, vh);
+      camera.setViewOffset(vw, vh, shutX, vh * (0.22 * (1 - ease(focus)) * slide + 0.1 * (1 - slide)), vw, vh);
       dustCam.setViewOffset(vw, vh, 0, vh * 0.22, vw, vh);
       camera.updateProjectionMatrix();
     }
