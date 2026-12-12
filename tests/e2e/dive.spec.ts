@@ -57,6 +57,61 @@ test("phones: the terminal menu lists the sections and rooms", async ({ page }) 
   await expect(menu).toBeHidden();
 });
 
+test("phones: at the end of the dive the menu still shows every link, clear of the closing card", async ({ page }) => {
+  test.skip(!isPhone(page), "phone layout only");
+  await page.setViewportSize({ width: 360, height: 692 });
+  await skipLid(page);
+  await page.goto("/dive/");
+  await expect(page.locator("#dive")).toHaveAttribute("data-gate", "off");
+  // scroll until the closing card covers most of the screen but the dive's header is still up
+  const bottom = () => page.evaluate(() => document.getElementById("dive")!.getBoundingClientRect().bottom);
+  await expect(async () => {
+    await page.evaluate(() => window.scrollBy({ top: document.getElementById("dive")!.getBoundingClientRect().bottom - 190, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    expect(Math.abs((await bottom()) - 190)).toBeLessThan(4);
+  }).toPass({ timeout: 10_000 });
+  // a tap by position: locator.click() would scroll the page back up first
+  const btn = (await page.getByRole("button", { name: "Menu" }).boundingBox())!;
+  await page.mouse.click(btn.x + btn.width / 2, btn.y + btn.height / 2);
+  const links = page.locator("#hud-menu a");
+  await expect(links).toHaveCount(3 + rooms.length);
+  await page.waitForTimeout(600); // the lines slide in
+  // each link is on screen and is what a tap there would hit
+  const covered = await links.evaluateAll((as) => as.filter((a) => {
+    const r = a.getBoundingClientRect();
+    return r.bottom > innerHeight || [r.left + 20, r.right - 20].some((x) => document.elementFromPoint(x, r.top + r.height / 2) !== a);
+  }).map((a) => a.textContent));
+  expect(covered).toEqual([]);
+  expect(Math.abs((await bottom()) - 190), "still at the end of the dive").toBeLessThan(4);
+  // and it covers the section rail instead of cutting across it
+  const [menu, rail] = await Promise.all([page.locator("#hud-menu").boundingBox(), page.locator(".hud-depth").boundingBox()]);
+  expect(menu!.x).toBeLessThanOrEqual(rail!.x);
+  expect(menu!.x + menu!.width).toBeGreaterThanOrEqual(rail!.x + rail!.width);
+});
+
+// The pages are built once and visited for months: nothing in the HTML may depend on the day it's opened,
+// or React throws the page away and <html> loses the class the shut laptop's prompts need.
+for (const days of [3, 400]) {
+  test(`opened ${days} days after the build, pages still load cleanly and the shut laptop shows its prompts`, async ({ page }, info) => {
+    const w = watch(page);
+    await page.clock.setSystemTime(new Date(Date.now() + days * 86_400_000));
+    for (const path of ["/", "/work/aegisml/", "/darkroom/", "/dive/"]) {
+      await page.goto(path);
+      await page.waitForTimeout(500);
+      await expect(page.locator("html")).toHaveClass(/(^|\s)js(\s|$)/);
+    }
+    if (info.project.name !== "reduced-motion") {
+      await expect(page.locator(".lid-intro")).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
+      await expect(page.getByRole("button", { name: /Click anywhere to open/ })).toBeVisible();
+      const flip = page.getByRole("button", { name: /flip it over/ });
+      await expect(flip).toBeVisible();
+      await flip.click();
+      await expect(page.getByRole("button", { name: /turn it back/ })).toBeVisible();
+    }
+    w.check();
+  });
+}
+
 test("the laptop's games open from the keyboard and close with Escape", async ({ page }) => {
   test.skip(isPhone(page), "keyboard route");
   const w = watch(page);
