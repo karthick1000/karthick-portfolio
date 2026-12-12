@@ -39,13 +39,16 @@ export function ContactNote() {
   const [mailHref, setMailHref] = useState("");
   const [skin, setSkin] = useState<Skin>("note");
   const clip = useMemo(tornEdge, []);
-  const today = useMemo(() => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), []);
+  // filled in when the note opens, never during render: the pages are built ahead of time, so a date in the HTML
+  // would differ from the visitor's on any later day and make React throw the server-rendered page away
+  const [today, setToday] = useState("");
 
   const open = useCallback(() => {
     const d = dlg.current;
     if (!d || d.open) return;
     setState((s) => (s === "sent" || s === "error" ? "write" : s));
     setErrors({});
+    setToday(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }));
     setSkin(diveMode(location.pathname) ? "tablet" : "note");
     d.showModal();
     document.documentElement.classList.add("cn-open");

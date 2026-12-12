@@ -9,6 +9,8 @@ const KEY = "kp-wave";
 
 export function ModeWave() {
   useEffect(() => {
+    // the inline script in <head> sets this first; set it again in case React had to re-render <html> and dropped it
+    document.documentElement.classList.add("js");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const make = (color: string, state: string) => {
       const el = document.createElement("div");
