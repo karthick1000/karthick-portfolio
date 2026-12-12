@@ -375,7 +375,8 @@ html:has(.world-page), body:has(.world-page) { background: #08090b; }
 .hud-btn-solid { background: #e6e8ec; color: #08090b; border-color: #e6e8ec; font-weight: 600; }
 .hud-btn-solid:hover { background: #fff; }
 .show-sm { display: none !important; }
-.hud-menu { position: absolute; right: 20px; top: 80px; z-index: 4; display: grid; background: #111317; border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; min-width: 200px; }
+/* phones only: a panel across the screen under the header, over the section rail, scrolling inside itself if the screen is short */
+.hud-menu { position: fixed; z-index: 50; display: grid; background: #111317; border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.8); }
 .hud-menu a { padding: 12px 14px; text-decoration: none; font-size: 13px; border-radius: 6px; }
 .hud-menu a:hover { background: #1b1e23; }
 
@@ -1266,7 +1267,8 @@ html.dot-cursor:has(dialog:modal) dialog input, html.dot-cursor:has(dialog:modal
 @media (min-width: 1600px) { .hud-top, .room-top { max-width: none; padding-inline: 3.5vw; } }
 .hud-actions { align-items: center; }
 .lid-mark { display: block; left: var(--bar-x); top: calc((var(--bar-h) - 1em) / 2); }
-.hud-menu { right: var(--bar-x); top: calc(var(--bar-h) + 8px); }
+.hud-menu { left: var(--bar-x); right: var(--bar-x); top: calc(var(--bar-h) + 8px); max-height: calc(100svh - var(--bar-h) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 761px) { .hud-menu { display: none; } }
 @media (max-width: 760px) {
   .hud-top, .room-top { padding: 0 var(--pad); top: 0; }
   .lid-mark { left: var(--bar-x); top: calc((var(--bar-h) - 1em) / 2); }

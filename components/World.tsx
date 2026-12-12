@@ -75,8 +75,13 @@ export function World({ intro, resume }: { intro: React.ReactNode; resume: strin
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); menuBtn.current?.focus(); } };
     const away = (e: PointerEvent) => { const t = e.target as Node; if (!menuBox.current?.contains(t) && !menuBtn.current?.contains(t)) setMenu(false); };
     document.addEventListener("keydown", key);
+    // the header leaves with the dive's last screen: the menu goes with it
+    const gone = () => { if ((section.current?.getBoundingClientRect().bottom ?? 0) < 64) setMenu(false); };
     document.addEventListener("pointerdown", away);
-    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", away); };
+    window.addEventListener("scroll", gone, { passive: true });
+    // the menu sits after the dive in the page, so hand focus to it
+    menuBox.current?.querySelector("a")?.focus({ preventScroll: true });
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", away); window.removeEventListener("scroll", gone); };
   }, [menu]);
   const time = useIndiaTime();
 
@@ -391,6 +396,17 @@ export function World({ intro, resume }: { intro: React.ReactNode; resume: strin
         </div>
       )}
 
+      {/* outside the dive's section, which clips whatever reaches past its bottom edge */}
+      {menu && (
+        <div id="hud-menu" ref={menuBox} className="hud-menu mono">
+          <p className="hm-cmd" aria-hidden="true"><span>karthi@dive</span>:~$ ls</p>
+          <a href="/" data-switch>Read mode</a>
+          {resume && <a href={resume}>Resume (PDF)</a>}
+          {site.email && <a href={`mailto:${site.email}`}>Talk to me</a>}
+          {rooms.map((r) => <a key={r.href} href={r.href}>{r.label}</a>)}
+        </div>
+      )}
+
       <section ref={section} id="dive" className="world dark" data-mode={mode} data-gate={gate} data-hover-laptop={hover} data-arcade={arcade} aria-label="The dive, from a laptop down to its transistors">
         <div className="world-stage">
           <picture className="world-poster" aria-hidden="true">
@@ -417,16 +433,6 @@ export function World({ intro, resume }: { intro: React.ReactNode; resume: strin
               </button>
             </nav>
           </header>
-          {menu && (
-            <div id="hud-menu" ref={menuBox} className="hud-menu mono">
-              <p className="hm-cmd" aria-hidden="true"><span>karthi@dive</span>:~$ ls</p>
-              <a href="/" data-switch>Read mode</a>
-              {resume && <a href={resume}>Resume (PDF)</a>}
-              {site.email && <a href={`mailto:${site.email}`}>Talk to me</a>}
-              {rooms.map((r) => <a key={r.href} href={r.href}>{r.label}</a>)}
-            </div>
-          )}
-
           <nav className="hud-depth" aria-label="Sections" data-cursor="free" style={{ ["--dp" as string]: depth / depths.length }}>
             <span className="hud-label mono" aria-hidden="true">Sections</span>
             <div className="hud-rail">
